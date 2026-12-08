@@ -7,110 +7,64 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="stylesheet" href="./assets/style/fonts.css" />
   <link rel="stylesheet" type="text/css" href="./assets/style/signUp.css" />
-  <script src="./assets/js/storage.js"></script>
-  <script src="./assets/js/signUp.js"></script>
-  <script src="script.js"></script>
+  <meta http-equiv="Content-Security-Policy" content="connect-src 'none'; form-action 'none'">
+  <script defer src="./assets/js/signUp.js"></script>
   <link rel="icon" type="image/x-icon" href="./assets/img/favicon.png">
-  <title>Sign up</title>
+  <title>Sign up demo | Join</title>
 
 </head>
 
-<body onload="initSignUp()">
-  <section>
+<body>
     <div class="headIcon">
       <img src="./assets/img/join_logo-dark.png" alt="" />
     </div>
+  <main class="signUpMain">
     <div class="contentBox">
       <div class="backArrow">
-        <a href="../../logIn.html"><img id="side_back_arrow_img" onclick="goBack()" src="./assets/img/arrow-left-line.png" alt="" /></a>
+        <a href="./logIn.html" aria-label="Back to login"><img id="side_back_arrow_img" src="./assets/img/arrow-left-line.png" alt="" /></a>
       </div>
       <div class="headlineBox">
         <p class="headline">Sign up</p>
-        <img src="./assets/img/blueUnderline.png">
+        <img src="./assets/img/blueUnderline.png" alt="">
       </div>
-      <form onsubmit="validateSignUpButton(); return false;">
+      <form id="signUpDemo" autocomplete="off" aria-describedby="signUpDemoHint">
         <div class="inputFieldBox">
+          <p id="signUpDemoHint">Try signing up with sample details. No account is created.</p>
+          <button type="button" class="signUpSample" id="fillSignUpDemo" disabled>Fill in sample details</button>
           <div class="nameMsg">
-            <input required class="inputField" type="text" placeholder="Name" id="names"
-              pattern="[A-Za-z]+(\s[A-Za-z]+)?" oninput="checkName()" />
+            <input required class="inputField" type="text" placeholder="Name" aria-label="Sample name" id="names"
+              pattern="[A-Za-z]+(\s[A-Za-z]+)?" />
             <img src="./assets/img/person.png" alt="" />
           </div>
-          <div class="nameInvalid hidden" id="nameInvalid">
-          </div>
-
           <div class="emailMsg">
-            <input required class="inputField" type="email" placeholder="Email" id="emails" oninput="checkEmail()" />
+            <input required class="inputField" type="email" placeholder="Email" aria-label="Sample email" id="emails" />
             <img src="./assets/img/mail.png" alt="" />
-
-          </div>
-          <div class="emailInvalid hidden">
           </div>
           <div class="passwordMsg">
-            <!-- <input required class="inputField" 
-              type="password" 
-              placeholder="Password" 
-              id="passwordField" 
-              autocomplete="on"
-              minlength="4" 
-              onchange="validPwLength(); checkPasswordValidity()"  oninput="togglePasswordIcon()"> -->
-              <input required class="inputField" 
-              type="password" 
-              placeholder="Password" 
-              id="passwordField" 
-              autocomplete="on"
-              minlength="4" 
-              oninput="validPwLength(); checkPasswordValidity()"  onfocus="togglePasswordIcon()">
-            <img class="pwIcon" id="pWIcon" onclick="togglePwType()" src="./assets/img/password_input.svg" alt="">
-
-          </div>
-          <div class="pwInvalid hidden">
-           
+            <input readonly class="inputField" type="password" placeholder="Demo password" aria-label="Demo password"
+              id="passwordField" autocomplete="off" />
+            <img class="pwIcon" src="./assets/img/password_input.svg" alt="" />
           </div>
           <div class="confirmPasswordMsg">
-            <!-- <input required class="inputField" 
-              type="password" 
-              placeholder="Confirm Password" 
-              id="confirmPW"
-              autocomplete="on" 
-              minlength="4" 
-              onchange=" validPwLength(); checkPasswordValidity()"
-              oninput="togglePasswordIcon()" > -->
-              <input required class="inputField" 
-              type="password" 
-              placeholder="Confirm Password" 
-              id="confirmPW"
-              autocomplete="on" 
-              minlength="4" 
-              oninput= "validPwLength(); checkPasswordValidity()"
-              onfocus="togglePasswordIcon()" >
-            <img class="pwIcon" id="pwIconConf" onclick="togglePwTypeConf()" src="./assets/img/password_input.svg" alt="" />
+            <input readonly class="inputField" type="password" placeholder="Confirm demo password"
+              aria-label="Confirm demo password" id="confirmPW" autocomplete="off" />
+            <img class="pwIcon" src="./assets/img/password_input.svg" alt="" />
           </div>
-          <div class="confirmPWInvalid hidden"></div>
           <div class="form-checkbox">
-            <input
-              type="checkbox"
-              required
-              id="checkbox"
-              onclick="toggleSignUpCheckbox()"
-              class="checkbox-input"
-            />
+            <input type="checkbox" required id="checkbox" class="checkbox-input" />
             <label for="checkbox">I accept the <a href="./templates/privacy_policy-logOut.html">Privacy policy</a></label>
           </div>
-          <div>
-            <!-- <button type="submit" class="signUpBtn" id="signUpBtn" disabled="disabled">Sign up</button> -->
-            <button type="submit" class="signUpBtn" id="signUpBtn">Sign up</button>
-          </div>
-
+          <button type="submit" class="signUpBtn" id="signUpBtn" disabled>Sign up</button>
+          <p id="signUpScreen" class="signUpDemoStatus" role="status"></p>
         </div>
       </form>
 
     </div>
-    <div class="footer-links">
+  </main>
+  <footer class="footer-links">
       <a href="./templates/privacy_policy-logOut.html">Privacy Policy</a>
       <a href="./templates/legal_notice-logOut.html">Legal notice</a>
-    </div>
-    <div class="signUpScreen hidden" id="signUpScreen">You Signed Up successfully</div>
-  </section>
+  </footer>
 </body>
 
 </html>
