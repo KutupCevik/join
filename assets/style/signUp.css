@@ -1,40 +1,32 @@
 body {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-  font-family: "Inter";
-  font-style: normal;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
   height: 100vh;
-  width: 100vw;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  height: 100dvh;
+  margin: 0;
+  font-family: "Inter", sans-serif;
 }
 
 * {
   box-sizing: content-box;
 }
 
-section {
+.signUpMain {
   display: flex;
   flex-direction: column;
-  height: 100vh;
-  width: 100vh;
-  justify-content: center;
   align-items: center;
-
+  overflow-y: auto;
+  padding: 8px 12px 16px;
 }
 
 .headIcon {
-  display: flex;
+  padding: 12px clamp(16px, 6vw, 88px);
 }
 
 .headIcon img {
-  position: absolute;
-  left: 5.35%;
-  width: 100.03px;
-  height: 121.97px;
-  top: 7.81%;
+  display: block;
+  height: 58px;
+  width: auto;
 }
 
 .contentBox {
@@ -45,7 +37,10 @@ section {
   padding: 35px 0px;
   /* gap: 35px; */
   width: 652px;
-  height: 620px;
+  box-sizing: border-box;
+  max-width: 100%;
+  flex: 0 0 auto;
+  margin-block: auto;
   background: #ffffff;
   box-shadow: 0px 0px 14px 3px rgba(0, 0, 0, 0.04);
   border-radius: 30px;
@@ -102,13 +97,17 @@ section {
   color: #000000;
 }
 
+#signUpDemo {
+  width: min(100%, 422px);
+}
+
 .inputFieldBox {
   display: flex;
   flex-direction: column;
   align-items: center;
   padding: 0px;
-  width: 422px;
-  height: 556px;
+  width: 100%;
+  min-height: 0;
   justify-content: center;
 }
 
@@ -118,7 +117,7 @@ section {
   flex-direction: row;
   padding: 13px 21px;
   gap: 10px;
-  width: 422px;
+  width: 100%;
   height: 51px;
   flex: none;
   order: 0;
@@ -184,13 +183,15 @@ section {
 }
 
 .footer-links {
-  position: absolute;
-  bottom: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  padding: 0 12px calc(10px + env(safe-area-inset-bottom));
 }
 
 .footer-links a {
   text-decoration: none;
-  color: #a8a8a8;
+  color: #595f68;
   padding: 8px;
   gap: 8px;
 }
@@ -257,7 +258,7 @@ section {
   flex-direction: row;
   justify-content: center;
   padding: 13px 21px;
-  width: 422px;
+  width: 100%;
   height: 51px;
   flex: none;
   flex-grow: 0;
@@ -293,10 +294,6 @@ section {
 }
 
 @media (min-width: 319px) and (max-width: 481px) {
-
-  .inputFieldBox {
-    width: 326px;
-  }
 
   .nameMailPasswordInputField {
     width: 248px;
@@ -338,4 +335,49 @@ section {
 .emailInvalid{
   width: 222px;
 }
+}
+
+#signUpDemoHint,
+.signUpDemoStatus {
+  max-width: 24rem;
+  padding-inline: 8px;
+  margin: 0 0 8px;
+  text-align: center;
+  font-size: 14px;
+}
+
+.signUpSample {
+  margin-bottom: 12px;
+  padding: 6px 12px;
+  border: 1px solid #2a3647;
+  border-radius: 8px;
+  background: #fff;
+  color: #2a3647;
+  font: inherit;
+  cursor: pointer;
+}
+
+.signUpBtn:disabled,
+.signUpSample:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.signUpDemoStatus {
+  min-height: 2.5em;
+  margin: 8px 0 0;
+}
+
+@media (max-height: 700px) {
+  .contentBox {
+    padding-block: 20px;
+  }
+
+  .headline {
+    font-size: clamp(36px, 8vh, 48px);
+  }
+
+  .form-checkbox {
+    padding-bottom: 16px;
+  }
 }
