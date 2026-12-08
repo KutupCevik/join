@@ -6,3 +6,10 @@ wrangler.jsonc
 README.md
 node_modules/
 .env*
+.wrangler/
+scripts/
+worker/
+migrations/
+.vscode/
+.dev.vars*
+up.bat

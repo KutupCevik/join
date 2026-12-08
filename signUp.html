@@ -7,10 +7,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="stylesheet" href="./assets/style/fonts.css" />
   <link rel="stylesheet" type="text/css" href="./assets/style/signUp.css" />
-  <meta http-equiv="Content-Security-Policy" content="connect-src 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="connect-src 'self'; form-action 'none'">
+  <script defer src="./assets/js/demoAccount.js"></script>
   <script defer src="./assets/js/signUp.js"></script>
   <link rel="icon" type="image/x-icon" href="./assets/img/favicon.png">
-  <title>Sign up demo | Join</title>
+  <title>Sign up | Join</title>
 
 </head>
 
@@ -29,30 +30,29 @@
       </div>
       <form id="signUpDemo" autocomplete="off" aria-describedby="signUpDemoHint">
         <div class="inputFieldBox">
-          <p id="signUpDemoHint">Try signing up with sample details. No account is created.</p>
+          <p id="signUpDemoHint">Create an account to try the login. Use a password you do not use elsewhere.</p>
           <button type="button" class="signUpSample" id="fillSignUpDemo" disabled>Fill in sample details</button>
           <div class="nameMsg">
-            <input required class="inputField" type="text" placeholder="Name" aria-label="Sample name" id="names"
-              pattern="[A-Za-z]+(\s[A-Za-z]+)?" />
+            <input required class="inputField" type="text" placeholder="Name" aria-label="Name" id="names" name="name" maxlength="100" autocomplete="name" oninput="checkName()" />
             <img src="./assets/img/person.png" alt="" />
           </div>
           <div class="emailMsg">
-            <input required class="inputField" type="email" placeholder="Email" aria-label="Sample email" id="emails" />
+            <input required class="inputField" type="email" placeholder="Email" aria-label="Email" id="emails" name="email" maxlength="254" autocomplete="username" oninput="checkEmail()" />
             <img src="./assets/img/mail.png" alt="" />
           </div>
           <div class="passwordMsg">
-            <input readonly class="inputField" type="password" placeholder="Demo password" aria-label="Demo password"
-              id="passwordField" autocomplete="off" />
-            <img class="pwIcon" src="./assets/img/password_input.svg" alt="" />
+            <input required class="inputField" type="password" placeholder="Password" aria-label="Password"
+              id="passwordField" name="password" minlength="15" maxlength="128" autocomplete="new-password" oninput="checkPasswordValidity()" />
+            <button type="button" class="signUpPasswordToggle" aria-label="Show password" onclick="togglePwType()"><img src="./assets/img/password_input.svg" alt="" /></button>
           </div>
           <div class="confirmPasswordMsg">
-            <input readonly class="inputField" type="password" placeholder="Confirm demo password"
-              aria-label="Confirm demo password" id="confirmPW" autocomplete="off" />
-            <img class="pwIcon" src="./assets/img/password_input.svg" alt="" />
+            <input required class="inputField" type="password" placeholder="Confirm Password"
+              aria-label="Confirm password" id="confirmPW" maxlength="128" autocomplete="new-password" oninput="checkPasswordValidity()" />
+            <button type="button" class="signUpPasswordToggle" aria-label="Show password confirmation" onclick="togglePwTypeConf()"><img src="./assets/img/password_input.svg" alt="" /></button>
           </div>
           <div class="form-checkbox">
             <input type="checkbox" required id="checkbox" class="checkbox-input" />
-            <label for="checkbox">I accept the <a href="./templates/privacy_policy-logOut.html">Privacy policy</a></label>
+            <label for="checkbox">I have read the <a href="./templates/privacy_policy-logOut.html">Privacy Policy</a></label>
           </div>
           <button type="submit" class="signUpBtn" id="signUpBtn" disabled>Sign up</button>
           <p id="signUpScreen" class="signUpDemoStatus" role="status"></p>

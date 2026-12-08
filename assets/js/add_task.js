@@ -120,7 +120,7 @@ function updateSelectedUsers(i) {
         let secondName = nameParts[1] ? nameParts[1][0].toLowerCase() : '';
         contactsDiv.innerHTML += /*html*/`
             <div class="name-div selected-initials">
-                <span class="initials letter-${secondName}">${initials}</span>
+                <span class="initials letter-${escapeBoardText(secondName)}">${escapeBoardText(initials)}</span>
             </div>
         `;
     });
@@ -295,7 +295,7 @@ function focusSubtaskfromBoard() {
  */
 function editSubtask(i) {
     const subtask = subtasksArray[i];
-    subtasksArray.splice(i, 1, document.getElementById(`single-subtask-txt${i}`).innerHTML);
+    subtask.task = document.getElementById(`single-subtask-txt${i}`).textContent.trim();
     document.getElementById(`subtask-edit-buttons${i}`).innerHTML = editSubtaskHTML(i);
     document.getElementById(`single-subtask${i}`).setAttribute('onmouseenter', `subtaskEditButtonsOn(${i})`);
     document.getElementById(`single-subtask${i}`).setAttribute('onmouseleave', `subtaskEditButtonsOut(${i})`);
@@ -348,9 +348,13 @@ async function startCreateTask() {
     if (urlParams.has('category')) {
         category = urlParams.get('category');
     }
-    document.getElementById('overlay-div').classList.remove('d-none');
-    await createTask(category);
-    pauseAndExecute();
+    try {
+        await createTask(category);
+        document.getElementById('overlay-div').classList.remove('d-none');
+        pauseAndExecute();
+    } catch {
+        window.alert('Could not create the task. Please check the fields and try again.');
+    }
 }
 
 /**
@@ -359,9 +363,7 @@ async function startCreateTask() {
  */
 async function createTask(category) {
     typeLabel();
-    tasks = JSON.parse(await getItem('tasks'));
     let task = {
-        "id": tasks.length,
         "title": document.getElementById('add-task-title').value,
         "description": document.getElementById('add-task-description').value,
         "contacts": selectedUsers,
@@ -371,8 +373,7 @@ async function createTask(category) {
         "label": currentLabel,
         "subtasks": subtasksArray,
     };
-    tasks.push(task);
-    await setItem('tasks', JSON.stringify(tasks));
+    await setItem('tasks', task);
 }
 
 /**

@@ -1,5 +1,7 @@
 const alphabet = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z'];
 let contactList = [];
+let selectedContact;
+let editingContact;
 
 
 /**
@@ -9,24 +11,13 @@ let contactList = [];
  */
 async function initContactList() {
     await init();
-    await loadContactList();
-    renderContactList();
-}
-
-
-/**
- * Asynchronously loads the contact list from the backend storage.
- * If successful, updates the global variable 'contactList' with the parsed JSON data.
- * 
- * @param {Array} contactList - This variable receives the parsed JSON data from the backend.
- */
-async function loadContactList() {
     try {
-        // Attempt to parse the JSON data retrieved from the backend storage using 'getItem'
-        contactList = JSON.parse(await getItem('contactList'));
-    } catch (e) {
-        // If an error occurs during parsing or retrieval, log the error to the console
-        console.error('Loading error:', e);
+        contactList = JSON.parse(await getItem("contactList"));
+        renderContactList();
+    } catch {
+        const list = document.getElementById("contact_list");
+        list.setAttribute("role", "status");
+        list.textContent = "Could not load demo contacts. Reload to try again.";
     }
 }
 
@@ -70,64 +61,39 @@ function renderContactsToList() {
  */
 function openEditContact(alphabetIndex, contactIndex) {
     const contact = contactList.filter(contact => contact.name.charAt(0).toUpperCase() === alphabet[alphabetIndex])[contactIndex];
+    if (!contact) return;
     showAddContactDialog();
+    editingContact = contact;
     changeAddContactoverlay(contact);
     getInitialsForOverlay();
 }
 
 
-/**
- * Updates a contact after editing.
- * 
- * This function first deletes the contact without asking for confirmation,
- * then adds the edited contact to the contact list,
- * and finally shows a success button indicating that the contact was edited successfully.
- * 
- * Note: This function does not handle user confirmation for deletion or editing.
- * 
- * @returns {Promise<void>} A Promise that resolves once the contact is updated.
- */
-async function updateContact() {
-    deleteContactWithoutConfirm();
-    addToContacts();
-    showSuccessButtonEdit();
-}
-
-
-
-/**
- * This function creates a json from the inputs of the 'add contact' overlay and pushes it into the contactlist Array and saves it in the backend.
- * 
- * @param {string} contact - This is the json with all informations from the inputfield. It will be pushed into contactlist.
- */
-async function addToContacts() {
-    let saveContactButton = document.getElementById('contact_save_button');
-    saveContactButton.disabled = true;
-    let name = document.getElementById('contactlist_name_input');
-    let mail = document.getElementById('contactlist_mail_input');
-    let phone = document.getElementById('contactlist_phone_input');
-    let contact = {
-        "name": name.value,
-        "mail": mail.value,
-        "phone": phone.value
+async function saveContact(editing) {
+    const contact = {
+        name: document.getElementById("contactlist_name_input").value.trim(),
+        mail: document.getElementById("contactlist_mail_input").value.trim(),
+        phone: document.getElementById("contactlist_phone_input").value.trim(),
     };
-    contactList.push(contact);
-    await setItem('contactList', JSON.stringify(contactList));
-    resetAddContactForm(name, mail, phone);
+    if (editing && !editingContact) throw new Error("No contact selected");
+    const saved = await setItem("contactList", { contact, previous: editingContact }, editing ? "PATCH" : "POST");
+    contactList = JSON.parse(await getItem("contactList"));
+    resetAddContactForm();
     closeAddContactDialog();
     renderContactList();
-    findAlphabetIndex(contact);
-    saveContactButton.disabled = false;
+    const current = contactList.find(item => item.name === saved.name && item.mail === saved.mail && item.phone === saved.phone);
+    if (current) findAlphabetIndex(current);
 }
 
+function handleContactCancel() {
+    if (editingContact) {
+        deleteContact(editingContact);
+    } else {
+        resetAddContactForm();
+        closeAddContactDialog();
+    }
+}
 
-/**
- * This function is just to reset the inputfields of the 'add contact' overlay.
- * 
- * @param {string} name - It's the inputfield where the name is written in.
- * @param {string} mail - It's the inputfield where the e-mail is written in.
- * @param {string} phone - It's the inputfield where the phonenumber is written in.
- */
 function resetAddContactForm() {
     document.getElementById('contactlist_name_input').value = '';
     document.getElementById('contactlist_mail_input').value = '';
@@ -141,22 +107,21 @@ function resetAddContactForm() {
  * After deletion, updates the 'contactList' item in the storage and re-renders the contact list.
  * Displays a success button for deleting the contact.
  */
-async function deleteContact() {
-    const contactName = document.getElementById('contact_overview_name').innerText.trim();
-    const contactMail = document.getElementById('contact_overview_mail').innerText.trim();
-    const indexToDelete = contactList.findIndex(contact => contact.name === contactName && contact.mail === contactMail);
-    if (indexToDelete !== -1) {
-        const confirmDelete = confirm('Are you sure you want to edit/delete this contact?');
-        if (confirmDelete) {
-            contactList.splice(indexToDelete, 1);
-        } else {
-            return;
-        }
-        await setItem('contactList', JSON.stringify(contactList));
+async function deleteContact(contact = selectedContact) {
+    if (!contact || !window.confirm("Delete this contact from the shared demo?")) return;
+    try {
+        await setItem("contactList", { previous: contact }, "DELETE");
+        contactList = JSON.parse(await getItem("contactList"));
+        selectedContact = undefined;
+        editingContact = undefined;
+        closeAddContactOptionsLowRes();
+        closeAddContactDialog();
+        closeContact();
         renderContactList();
-        document.getElementById('contact_overview').style.transform = 'translateX(200%)';
+        showSuccessButtonDelete();
+    } catch {
+        window.alert("Could not delete the contact. Reload to see the current list.");
     }
-    showSuccessButtonDelete();
 }
 
 
@@ -165,15 +130,11 @@ async function deleteContact() {
  * Retrieves the contact information from the contact overview, displays the add contact dialog,
  * populates it with the contact information, and retrieves the initials for the overlay.
  */
-async function openEditContactLowRes() {
-    const contactName = document.getElementById('contact_overview_name').innerText.trim();
-    const contactMail = document.getElementById('contact_overview_mail').innerText.trim();
-    const contact = contactList.find(contact => contact.name === contactName && contact.mail === contactMail);
-    if (!contact) {
-        console.error('Contact not found.');
-        return;
-    }
+function openEditContactLowRes() {
+    if (!selectedContact) return;
+    closeAddContactOptionsLowRes();
     showAddContactDialog();
-    changeAddContactoverlay(contact);
+    editingContact = selectedContact;
+    changeAddContactoverlay(editingContact);
     getInitialsForOverlay();
 }

@@ -108,8 +108,8 @@ function renderContactListForTaskHTML(i, secondName, initials, contact) {
     return /*html*/`
     <div id="task-contakt${i}" class="add-task-single" onclick="selectContact(${i})">
         <div class="name-div">
-            <span class="initials letter-${secondName.toLowerCase()}">${initials}</span>
-            <span>${contact}</span>
+            <span class="initials letter-${escapeBoardText(secondName.toLowerCase())}">${escapeBoardText(initials)}</span>
+            <span>${escapeBoardText(contact)}</span>
         </div>
         <div>
             <svg id="add-task-assignet-checkbox${i}" class="add-task-assignet-checkbox">
@@ -124,7 +124,7 @@ function renderContactListForTaskHTML(i, secondName, initials, contact) {
 function renderSubtaskHTML(i, subtask) {
     return /*html*/`
     <li id="single-subtask${i}" class="subbtask subbtask-hover" onmouseenter="subtaskEditButtonsOn(${i})" onmouseleave="subtaskEditButtonsOut(${i})" onclick="focusSubtask(${i})">
-        <span id="single-subtask-txt${i}" contenteditable="true" class="subbtask-span" value="${subtask}">${subtask}</span>
+        <span id="single-subtask-txt${i}" contenteditable="true" class="subbtask-span" value="${escapeBoardText(subtask)}">${escapeBoardText(subtask)}</span>
         <div id="subtask-edit-buttons${i}" class="subtask-icons-single-div" onclick="doNotClose(event)"></div>
     </li>
 `;
@@ -210,7 +210,7 @@ async function addExampleTasks() {
                 "Emily Davis",
                 "Mohammed Ali"
             ],
-            "dueDate": "2024-05-01",
+            "dueDate": "2027-05-01",
             "priority": "low",
             "category": "todos",
             "label": "HTML",
@@ -238,7 +238,7 @@ async function addExampleTasks() {
                 "Chen Wei",
                 "Luca Ferrari"
             ],
-            "dueDate": "2024-05-05",
+            "dueDate": "2027-05-05",
             "priority": "medium",
             "category": "inprogress",
             "label": "User Story",
@@ -263,7 +263,7 @@ async function addExampleTasks() {
                 "Isabella Martinez",
                 "Eva Schmidt"
             ],
-            "dueDate": "2024-05-10",
+            "dueDate": "2027-05-10",
             "priority": "urgent",
             "category": "inprogress",
             "label": "Technical Task",
@@ -286,7 +286,7 @@ async function addExampleTasks() {
                 "Sophia Rossi",
                 "Chen Wei"
             ],
-            "dueDate": "2024-05-15",
+            "dueDate": "2027-05-15",
             "priority": "medium",
             "category": "inprogress",
             "label": "User Story",
@@ -310,7 +310,7 @@ async function addExampleTasks() {
                 "Ethan Lee",
                 "Charlotte Kim"
             ],
-            "dueDate": "2024-05-20",
+            "dueDate": "2027-05-20",
             "priority": "medium",
             "category": "await",
             "label": "CSS",
@@ -332,7 +332,7 @@ async function addExampleTasks() {
             "contacts": [
                 "Emily Davis"
             ],
-            "dueDate": "2024-05-25",
+            "dueDate": "2027-05-25",
             "priority": "urgent",
             "category": "todos",
             "label": "Testing",
@@ -356,7 +356,7 @@ async function addExampleTasks() {
                 "Charlotte Kim",
                 "Mikhail Ivanov"
             ],
-            "dueDate": "2024-05-30",
+            "dueDate": "2027-05-30",
             "priority": "urgent",
             "category": "await",
             "label": "Technical Task",
@@ -380,7 +380,7 @@ async function addExampleTasks() {
                 "Sophia Rossi",
                 "Liam Brown"
             ],
-            "dueDate": "2024-06-01",
+            "dueDate": "2027-06-01",
             "priority": "low",
             "category": "todos",
             "label": "User Story",
@@ -404,7 +404,7 @@ async function addExampleTasks() {
                 "Charlotte Kim",
                 "Liam Brown"
             ],
-            "dueDate": "2024-06-05",
+            "dueDate": "2027-06-05",
             "priority": "medium",
             "category": "done",
             "label": "Technical Task",
@@ -428,7 +428,7 @@ async function addExampleTasks() {
                 "Amelia Patel",
                 "Eva Schmidt"
             ],
-            "dueDate": "2024-06-10",
+            "dueDate": "2027-06-10",
             "priority": "low",
             "category": "done",
             "label": "Testing",

@@ -34,7 +34,7 @@ function getInitialsForOverlay() {
     let firstLetter = initials[0][0];
     let secondLetter = initials[1] ? initials[1][0] : '';
     initialsContainer.classList.add(`letter-${secondLetter.toLowerCase()}`);
-    initialsContainer.innerHTML = `${firstLetter + secondLetter}`;
+    initialsContainer.textContent = `${firstLetter + secondLetter}`;
 }
 
 
@@ -75,7 +75,7 @@ async function removeInvalidEntries(array) {
 function findAlphabetIndex(contact) {
     const firstLetter = contact.name.charAt(0).toUpperCase();
     const alphabetIndex = alphabet.indexOf(firstLetter);
-    contactsStartingWithLetter = contactList.filter(contact => contact.name.charAt(0).toUpperCase() === firstLetter);
+    const contactsStartingWithLetter = contactList.filter(contact => contact.name.charAt(0).toUpperCase() === firstLetter);
     const contactIndex = contactsStartingWithLetter.indexOf(contact);
     renderContact(alphabetIndex, contactIndex);
 }
@@ -113,21 +113,20 @@ async function deleteContactWithoutConfirm() {
  * @param {Event} event - The form submission event.
  * @returns {Promise<void>} A Promise that resolves after adding or updating the contact.
  */
-async function handleSubmit() {
-    const cancelButton = document.getElementById("contact_cancel_button");
+async function handleSubmit(event) {
+    event.preventDefault();
     const saveButton = document.getElementById("contact_save_button");
     const editButton = document.getElementById("contact_edit_button");
-    cancelButton.disabled = true;
-    saveButton.disabled = true;
-    editButton.disabled = true;
-    if (event.submitter === saveButton) {
-        await addToContacts();
-        showSuccessButton();
-    } else if (event.submitter === editButton) {
-        await updateContact();
-        showSuccessButtonEdit();
+    const buttons = [document.getElementById("contact_cancel_button"), saveButton, editButton];
+    const editing = event.submitter === editButton;
+    buttons.forEach(button => { button.disabled = true; });
+    try {
+        await saveContact(editing);
+        if (editing) showSuccessButtonEdit();
+        else showSuccessButton();
+    } catch {
+        window.alert("Could not save the contact. Check the fields and reload if the contact has changed.");
+    } finally {
+        buttons.forEach(button => { button.disabled = false; });
     }
-    cancelButton.disabled = false;
-    saveButton.disabled = false;
-    editButton.disabled = false;
 }

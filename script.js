@@ -7,7 +7,7 @@ let userEmail;
 async function init() {
     await includeHTML();
     await highlightMenuLink();
-    getCurrentUser();
+    await getCurrentUser();
 }
 
 
@@ -33,15 +33,30 @@ async function includeHTML() {
  * Retrieves the current user's name and email from localStorage and updates the header initials accordingly.
  */
 async function getCurrentUser() {
-  userName = JSON.parse(localStorage.getItem("currentUserName"));
-  userEmail = JSON.parse(localStorage.getItem("currentUserEmail"));
-  if (userName) {
-  } else {
-    userName = 'Guest';
-    userEmail = 'guest@test.de'
+  userName = "Guest";
+  userEmail = "guest@test.de";
+  try {
+    userName = sessionStorage.getItem("joinDemoName") || userName;
+    userEmail = sessionStorage.getItem("joinDemoEmail") || userEmail;
+  } catch {
+    // Guest mode is available when browser storage is disabled.
   }
-  let { profileinitials } = getInitialsforHeader(userName);
-  document.getElementById('header_initials').innerHTML = `${profileinitials.toUpperCase()}`;
+  try {
+    const response = await fetch("/api/account/session");
+    if (response.ok) {
+      const { user } = await response.json();
+      if (user) {
+        userName = user.name;
+        userEmail = user.email;
+      }
+    }
+  } catch {
+    // Public demo pages are available without an account.
+  }
+  const initials = document.getElementById("header_initials");
+  if (initials) initials.textContent = getInitialsforHeader(userName).profileinitials.toUpperCase();
+  const summaryName = document.getElementById("summary-userName");
+  if (summaryName) summaryName.textContent = userName;
 }
 
 
@@ -146,4 +161,9 @@ function goBack() {
  */
 function doNotClose(event) {
     event.stopPropagation();
+}
+
+function escapeBoardText(value) {
+    const entities = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+    return String(value ?? "").replace(/[&<>"']/g, character => entities[character]);
 }

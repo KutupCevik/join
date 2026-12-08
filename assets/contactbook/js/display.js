@@ -35,6 +35,7 @@ function closeContact() {
  * This function is used to show the add contact overlay by clicking the 'add new contact' button.
  */
 function showAddContactDialog() {
+    editingContact = undefined;
     renderContactOverlay();
     document.getElementById('contactlist_overlay_container').style.display = 'unset';
     document.getElementById('contact_edit_button').style.display = 'none';
@@ -71,6 +72,7 @@ function showAddContactDialogLowRes() {
  */
 function closeAddContactDialog() {
     const addContactOverlay = document.getElementById('add_contact_overlay');
+    if (!addContactOverlay) return;
     const contactListOverlayContainer = document.getElementById('contactlist_overlay_container');
     if (window.matchMedia("(max-width: 1210px)").matches) {
         addContactOverlay.style.transform = 'translateY(200%)';
@@ -173,7 +175,7 @@ function changeAddContactoverlay(contact) {
     document.getElementById('contact_edit_button').style.display = 'flex';
     document.getElementById('under_headline').style.display = 'none';
     document.getElementById('contact_save_button').style.display = 'none';
-    document.getElementById('contact_cancel_button').innerHTML = 'Delete';
+    document.getElementById('contact_cancel_button').textContent = 'Delete';
     document.getElementById('add_contact_headline').innerHTML = 'Edit contact';
     document.getElementById('contactlist_name_input').value = contact.name;
     document.getElementById('contactlist_mail_input').value = contact.mail;

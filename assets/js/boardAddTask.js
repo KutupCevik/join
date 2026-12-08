@@ -21,11 +21,15 @@ function openAddTaskOverlay(category) {
  * @param {string} category - The category of the task to be created.
  */
 async function startCreateTaskFromBoard(category) {
-    document.getElementById('add-task-container').classList.add('d-none');
-    await createTask(category);
-    clearTask();
-    boardInit();
-    document.getElementById('add-task-form').removeAttribute('onsubmit');
+    try {
+        await createTask(category);
+        closeAddTaskOverlay();
+        document.getElementById("add-task-form").reset();
+        clearTask();
+        await boardInit();
+    } catch {
+        window.alert("Could not create the task. Please check the fields and try again.");
+    }
 }
 
 /**
@@ -42,68 +46,19 @@ function closeAddTaskOverlay() {
  * @param {Event} event - The event object.
  * @param {number} ID - The ID of the todo item to be deleted.
  */
-function deleteTodo(event, ID) {
+async function deleteTodo(event, id) {
     event.stopPropagation();
-    todo.splice(ID, 1);
-    upload();
-    closeDialog();
-    updateBoard();
-}
-
-/**
- * Sets the priority image based on the priority value of the selected todo.
- * @param {string} priority - The priority value of the selected todo.
- * @param {number} selectedTodoID - The ID of the selected todo.
- */
-async function prioImg(priority, selectedTodoID) {
-    document.getElementById(`Image`).innerHTML = '';
-    if (priority === 'urgent') {
-        document.getElementById(`Image`).src = "../assets/img/icons/Heightprio.png";
-    } else if (priority === 'medium') {
-        document.getElementById(`Image`).src = "../assets/img/icons/Mediumprio.png";
-    } else if (priority === 'low') {
-        document.getElementById(`Image`).src = "../assets/img/icons/Lowprio.png";
-    }
-}
-
-/**
- * Renders the subtask dialog for the selected todo.
- * @param {object} selectedTodo - The selected todo object.
- */
-async function renderSubtaskDialog(selectedTodo) {
-    document.getElementById('subtaskContainer').innerHTML = '';
-    for (let i = 0; i < selectedTodo.subtasks.length; i++) {
-        const subtask = selectedTodo.subtasks[i].task;
-        if (selectedTodo.subtasks[i].done == false) {
-            document.getElementById('subtaskContainer').innerHTML += `  <div class="subbtask_subspan"><img id="checkBoxDialogImg${i}" onclick="checkBoxSwitchImg(${i}, ${selectedTodo.id})" src="./assets/img/checkbox.png" alt=""> ${subtask} </div>`;
-        } else {
-            document.getElementById('subtaskContainer').innerHTML += `  <div class="subbtask_subspan"><img id="checkBoxDialogImg${i}" onclick="checkBoxSwitchImg(${i}, ${selectedTodo.id})" src="./assets/img/checkedButtondialog.png" alt=""> ${subtask} </div>`;
-        }
-    }
-}
-
-/**
- * Switches the checkbox image and updates the todo's subtask status.
- * @param {number} i - The index of the subtask.
- * @param {number} ID - The ID of the todo.
- */
-function checkBoxSwitchImg(i, ID) {
-    let checkbox = document.getElementById(`checkBoxDialogImg${i}`);
-    let unchecked = `./assets/img/checkbox.png`;
-    let checked = `./assets/img/checkedButtondialog.png`;
-    if (todo[ID].subtasks[i].done == false) {
-        checkbox.src = checked;
-        todo[ID].subtasks[i].done = true;
-        upload();
+    if (!window.confirm("Delete this task from the shared demo?")) return;
+    try {
+        await setItem("tasks/" + id, undefined, "DELETE");
+        todo = todo.filter(task => task.id !== id);
+        closeDialog();
         updateBoard();
-    } else {
-        checkbox.src = unchecked;
-        todo[ID].subtasks[i].done = false;
-        upload();
-        updateBoard();
+        noTaskInContainer();
+    } catch {
+        window.alert("Could not delete the task. Please try again.");
     }
 }
-
 
 function closeFunctionEdit() {
     closeDropdownMenu('add-task-contact-div-edit', 'assignet-arrow');

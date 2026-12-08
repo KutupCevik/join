@@ -383,3 +383,27 @@ body {
     display: none;
   }
 }
+
+.demoLoginHelp {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 12px;
+  text-align: center;
+  font-size: 14px;
+}
+
+.demoLoginHelp p {
+  margin: 0;
+}
+
+.demoLoginFill {
+  padding: 4px 8px;
+  border: 1px solid #2a3647;
+  border-radius: 6px;
+  background: #fff;
+  color: #2a3647;
+  font: inherit;
+  cursor: pointer;
+}

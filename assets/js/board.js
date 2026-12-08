@@ -11,10 +11,14 @@ let subtaskCount;
  */
 async function boardInit() {
     await init();
-    await getTodosForBoard();
-    updateBoard();
-    noTaskInContainer();
-    initAddTask();
+    try {
+        await getTodosForBoard();
+        updateBoard();
+        noTaskInContainer();
+        await initAddTask();
+    } catch {
+        showBoardStatus("Could not load demo tasks. Reload to try again.");
+    }
 }
 
 /**
@@ -67,8 +71,11 @@ function updateBoard() {
  * Sets the current dragged element when starting the drag operation.
  * @param {string} todoId - The ID of the todo being dragged.
  */
-function startDragging(todoId) {
+function startDragging(event, todoId) {
     currentDraggedElement = todoId;
+    event.dataTransfer.effectAllowed = "move";
+    event.dataTransfer.setData("text/plain", todoId);
+    highlight(todoId);
 }
 
 /**
@@ -105,7 +112,7 @@ function getSubtaskDoneCounter(clean) {
  * @returns {string} HTML markup representing the todo item.
  */
 function generateTodo(clean, progressWidth, subTasksDone, subTasksTotal) {
-    const todoId = `todo_${clean['id']}`;
+    const todoId = `todo_${Number(clean.id)}`;
     let descriptionWords = clean['description'].split(' ');
     let truncatedDescription = descriptionWords.slice(0, 5).join(' ');
     if (descriptionWords.length > 5) {
@@ -116,19 +123,19 @@ function generateTodo(clean, progressWidth, subTasksDone, subTasksTotal) {
         const member = clean.contacts[i];
         const { profileinitials, secondName } = getInitials(member);
         memberHtml += `
-            <div class="circle letter-${secondName.toLowerCase()}">${profileinitials}</div>
+            <div class="circle letter-${escapeBoardText(secondName.toLowerCase())}">${escapeBoardText(profileinitials)}</div>
         `;
     }
-    return `<div draggable="true" ondragstart="startDragging('${todoId}')" ondragover="highlight('${todoId}')" id="${todoId}" onclick="openDialog('${todoId}')">
+    return `<div draggable="true" ondragstart="startDragging(event, '${todoId}')" ondragend="endDragging()" id="${todoId}" onclick="openDialog('${todoId}')">
     <div class="arrow_flex">
-        <div class="card_label">${clean['label']}</div>
+        <div class="card_label">${escapeBoardText(clean['label'])}</div>
         <div class="updown_buttons">
-            <button id="updown_arrow" class="display_none_arrows" onclick="moveTodo('${todoId}', 'down', event)"><img src="./assets/img/updown.jpg" alt=""></button>
-            <button id="updown_arrow_two" class="display_none_arrows"  onclick="moveTodo('${todoId}', 'up', event)"><img src="./assets/img/updown.jpg" alt=""></button>
+            <button type="button" aria-label="Move to previous column" id="updown_arrow" class="display_none_arrows" onclick="moveTodo('${todoId}', 'down', event)"><img src="./assets/img/updown.jpg" alt=""></button>
+            <button type="button" aria-label="Move to next column" id="updown_arrow_two" class="display_none_arrows"  onclick="moveTodo('${todoId}', 'up', event)"><img src="./assets/img/updown.jpg" alt=""></button>
         </div>
     </div>
-    <div class="card_title">${clean['title']}</div>
-    <div class="card_description">${truncatedDescription}</div>
+    <div class="card_title">${escapeBoardText(clean['title'])}</div>
+    <div class="card_description">${escapeBoardText(truncatedDescription)}</div>
     <div id="myProgress${todoId}" style="${subTasksTotal === 0 ? 'display: none;' : ''}">
         <div class="myBarContainer">
             <div id="myBar" style="width: ${progressWidth}%;"></div>
@@ -141,7 +148,7 @@ function generateTodo(clean, progressWidth, subTasksDone, subTasksTotal) {
         </div>
         <div class="prio_icon_containers">
             <svg width="22" height="20">
-                <use href="assets/img/icons.svg#${clean.priority}-prio-icon-for-board"></use>
+                <use href="assets/img/icons.svg#${escapeBoardText(clean.priority)}-prio-icon-for-board"></use>
             </svg>
         </div>
     </div>
@@ -149,30 +156,72 @@ function generateTodo(clean, progressWidth, subTasksDone, subTasksTotal) {
 }
 
 /**
- * Uploads the current state of tasks to the storage.
- * @returns {Promise<void>}
- */
-async function upload() {
-    await setItem('tasks', JSON.stringify(todo));
-}
-
-/**
  * Prevents the default behavior for a drop event.
  * @param {Event} ev - The drop event.
  */
-function allowDrop(ev) {
-    ev.preventDefault();
+function allowDrop(event) {
+    if (!currentDraggedElement) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "move";
+    event.currentTarget.classList.add("board-drop-target");
+}
+
+function leaveBoardColumn(event) {
+    if (!event.currentTarget.contains(event.relatedTarget)) {
+        event.currentTarget.classList.remove("board-drop-target");
+    }
+}
+
+function endDragging() {
+    if (currentDraggedElement) removeHighlight(currentDraggedElement);
+    currentDraggedElement = undefined;
+    document.querySelectorAll(".board-drop-target").forEach(column => column.classList.remove("board-drop-target"));
 }
 
 /**
  * Moves a todo item to the specified category and updates the board.
  * @param {string} category - The category to which the todo item will be moved.
  */
-function moveTo(category) {
-    todo[currentDraggedElement.split('_')[1]]['category'] = category;
-    upload();
-    updateBoard();
+function moveTo(event, category) {
+    if (!currentDraggedElement) return;
+    event.preventDefault();
+    const cardId = event.dataTransfer.getData("text/plain") || currentDraggedElement;
+    endDragging();
+    return moveBoardTask(cardId, category);
+}
+
+const movingTasks = new Set();
+
+async function moveBoardTask(cardId, category) {
+    const task = todo.find(record => "todo_" + record.id === cardId);
+    if (!task || task.category === category || movingTasks.has(task.id)) return;
+    movingTasks.add(task.id);
+    showBoardStatus("");
+    const previousCategory = task.category;
+    task.category = category;
+    refreshBoardAfterMove();
+    try {
+        await setItem("tasks/move", { id: task.id, category });
+    } catch {
+        task.category = previousCategory;
+        refreshBoardAfterMove();
+        showBoardStatus("Could not move the task. Please try again.");
+    } finally {
+        movingTasks.delete(task.id);
+    }
+}
+
+function refreshBoardAfterMove() {
+    const filter = Array.from(document.querySelectorAll("#filter_input")).find(input => input.getClientRects().length);
+    if (filter?.value.trim()) filterTodosByTitle(filter.value);
+    else updateBoard();
     noTaskInContainer();
+}
+
+function showBoardStatus(message) {
+    const status = document.getElementById("board-status");
+    status.hidden = !message;
+    status.textContent = message;
 }
 function noTaskInContainer() {
     let noTodos = document.getElementById('task_content_open').innerHTML;
@@ -217,7 +266,7 @@ function highlight(todoId) {
  * @param {string} todoId - The ID of the todo item.
  */
 function removeHighlight(todoId) {
-    document.getElementById(todoId).classList.remove('drag-area-highlight');
+    document.getElementById(todoId)?.classList.remove('drag-area-highlight');
 }
 
 /**
@@ -225,11 +274,39 @@ function removeHighlight(todoId) {
  * @param {object} selectedTodo - The selected todo item object.
  * @param {number} selectedTodoID - The ID of the selected todo item.
  */
-async function renderDialog(selectedTodo, selectedTodoID) {
-    document.getElementById('user_story_dialog').innerHTML = await returnDialog(selectedTodo, selectedTodoID);
-    await prioImg(selectedTodo["priority"], selectedTodoID);
-    await renderMemberList(selectedTodo);
-    await renderSubtaskDialog(selectedTodo);
+function renderDialog(selectedTodo) {
+    document.getElementById("user_story_dialog").innerHTML = returnDialog(selectedTodo);
+    const icons = new Map([["urgent", "Heightprio"], ["medium", "Mediumprio"], ["low", "Lowprio"]]);
+    const icon = icons.get(selectedTodo.priority);
+    if (icon) document.getElementById("Image").src = "./assets/img/icons/" + icon + ".png";
+    renderMemberList(selectedTodo);
+    const list = document.getElementById("subtaskContainer");
+    for (const subtask of selectedTodo.subtasks) {
+        const row = document.createElement("div");
+        row.className = "subbtask_subspan";
+        const marker = document.createElement("img");
+        marker.src = subtask.done ? "./assets/img/checkedButtondialog.png" : "./assets/img/checkbox.png";
+        marker.alt = "";
+        const control = document.createElement("button");
+        control.type = "button";
+        control.setAttribute("aria-label", subtask.done ? "Reopen subtask" : "Complete subtask");
+        control.append(marker);
+        control.addEventListener("click", async () => {
+            control.disabled = true;
+            const subtasks = selectedTodo.subtasks.map(item => item === subtask ? { ...item, done: !item.done } : item);
+            try {
+                await setItem("tasks/" + selectedTodo.id, { ...selectedTodo, subtasks }, "PATCH");
+                selectedTodo.subtasks = subtasks;
+                updateBoard();
+                renderDialog(selectedTodo);
+            } catch {
+                window.alert("Could not save the subtask. Please try again.");
+                control.disabled = false;
+            }
+        });
+        row.append(control, subtask.task);
+        list.append(row);
+    }
 }
 
 /**
@@ -238,24 +315,24 @@ async function renderDialog(selectedTodo, selectedTodoID) {
  * @param {number} selectedTodoID - The ID of the selected todo.
  * @returns {string} The HTML markup for the dialog.
  */
-async function returnDialog(selectedTodo, selectedTodoID) {
+function returnDialog(selectedTodo) {
     return `
     <div class="user_story_label_x_contrainer">
-        <div class="user_story">${selectedTodo['label']}<div></div>
+        <div class="user_story">${escapeBoardText(selectedTodo['label'])}<div></div>
         </div>
         <button onclick="closeDialog()">X</button>
     </div>
     <div id="dialog_title" class="user_story_headline">
-        <div> ${selectedTodo['title']} </div>
+        <div> ${escapeBoardText(selectedTodo['title'])} </div>
     </div>
-    <div class="user_story_description">${selectedTodo['description']}</div>
+    <div class="user_story_description">${escapeBoardText(selectedTodo['description'])}</div>
     <div class="user_story_date">
         <div class="story_date">Due date:</div>
-        <div class="user_date">${selectedTodo['dueDate']}</div>
+        <div class="user_date">${escapeBoardText(selectedTodo['dueDate'])}</div>
     </div>
     <div class="user_story_priority">
         <div class="story_priority">Priority:</div>
-        <div class="user_priority">${selectedTodo['priority']} <img id="Image" src=""> </div>
+        <div class="user_priority">${escapeBoardText(selectedTodo['priority'])} <img id="Image" src=""> </div>
     </div>
     <div class="assigned_to_members_container">
         <div class="assigned_to">Assigned To:</div>
@@ -268,20 +345,14 @@ async function returnDialog(selectedTodo, selectedTodoID) {
         </div>
         <div class="user_story_Subtasks">
             <div>Subtasks</div>
-            <div class="subtask_center" id="subtaskContainer"><img src="./assets/img/accept.png" alt=""> <span>Implement
-                    Recipe
-                    Recommendation</span></div>
+            <div class="subtask_center" id="subtaskContainer"></div>
         </div>
         <div class="user_story_delete_edit">
-            <div class="user_story_delete_edit_one"><button class="edit-button"><img src="./assets/img/delete.png" alt="">
-                    <div onclick="deleteTodo(event, ${selectedTodoID})">Delete</div>
-                </button></div>
+            <button type="button" class="edit-button" onclick="deleteTodo(event, ${Number(selectedTodo.id)})">Delete</button>
             <div class="stripe"></div>
-            <div class="user_story_delete_edit_two"><button class="edit-button" onclick="editTodo(event, ${selectedTodoID})"><img
-                        src="./assets/img/edit.png" alt="">
-                    <div>Edit</div>
-                </button></div>
+            <button type="button" class="edit-button" onclick="editTodo(event, ${todo.indexOf(selectedTodo)})">Edit</button>
         </div>
+    </div>
         `;
 }
 
@@ -291,14 +362,14 @@ async function returnDialog(selectedTodo, selectedTodoID) {
  * @param {number} selectedTodoID - The ID of the selected todo item.
  * @returns {string} The HTML content for the dialog box.
  */
-async function renderMemberList(selectedTodo) {
+function renderMemberList(selectedTodo) {
     document.getElementById('board_member_content').innerHTML = '';
     for (let i = 0; i < selectedTodo.contacts.length; i++) {
         const member = selectedTodo.contacts[i];
         const { profileinitials, secondName } = getInitials(member);
         document.getElementById('board_member_content').innerHTML += `
-   <div class="task_name_container"> <div class="circle letter-${secondName.toLowerCase()}">${profileinitials}</div>
-    <div>${member}</div></div>
+   <div class="task_name_container"> <div class="circle letter-${escapeBoardText(secondName.toLowerCase())}">${escapeBoardText(profileinitials)}</div>
+    <div>${escapeBoardText(member)}</div></div>
     `;
     }
 }
@@ -323,9 +394,9 @@ function getInitials(contact) {
 function openDialog(todoId) {
     let id = todoId.split('_')[1];
     let selectedTodo = todo.find(t => t.id == id);
-    let selectedTodoID = selectedTodo.id;
+    if (!selectedTodo) return;
     document.getElementById('dialog_bg').classList.remove('d-none');
-    renderDialog(selectedTodo, selectedTodoID);
+    renderDialog(selectedTodo);
 }
 
 /**
@@ -339,8 +410,8 @@ function closeDialog() {
  * Filters todos by their title.
  * Updates the board with filtered todos based on the input value.
  */
-function filterTodosByTitle() {
-    let searchText = document.getElementById('filter_input').value.trim().toLowerCase();
+function filterTodosByTitle(value) {
+    const searchText = value.trim().toLowerCase();
     let filteredTodos = todo.filter(t => t['title'].toLowerCase().startsWith(searchText));
     document.getElementById('task_content_open').innerHTML = '';
     document.getElementById('close_one').innerHTML = '';
@@ -373,19 +444,20 @@ function filterTodosByTitle() {
 function moveTodo(todoId, direction, event) {
     event.stopPropagation();
     const todoElement = document.getElementById(todoId);
+    if (!todoElement) return;
     const parentElement = todoElement.parentNode;
     const category = parentElement.id;
     let nextCategory;
     if (direction === 'up') {
         switch (category) {
             case 'task_content_open':
-                nextCategory = 'close_one';
+                nextCategory = 'inprogress';
                 break;
             case 'close_one':
-                nextCategory = 'await_content';
+                nextCategory = 'await';
                 break;
             case 'await_content':
-                nextCategory = 'done_content';
+                nextCategory = 'done';
                 break;
             default:
                 nextCategory = null;
@@ -393,23 +465,19 @@ function moveTodo(todoId, direction, event) {
     } else if (direction === 'down') {
         switch (category) {
             case 'close_one':
-                nextCategory = 'task_content_open';
+                nextCategory = 'todos';
                 break;
             case 'await_content':
-                nextCategory = 'close_one';
+                nextCategory = 'inprogress';
                 break;
             case 'done_content':
-                nextCategory = 'await_content';
+                nextCategory = 'await';
                 break;
             default:
                 nextCategory = null;
         }
     }
     if (nextCategory) {
-        todo['category'] = nextCategory;
-        parentElement.removeChild(todoElement);
-        document.getElementById(nextCategory).appendChild(todoElement);
+        return moveBoardTask(todoId, nextCategory);
     }
 }
-
-

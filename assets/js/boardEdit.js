@@ -1,3 +1,5 @@
+let editedSubtasks = [];
+
 
 /**
  * Changes the priority of the todo being edited and updates the UI accordingly.
@@ -59,11 +61,11 @@ function selectLabelEdit(label) {
 function renderSubtaskEdit(j) {
     let subtasks = document.getElementById('subtask-container-edit');
     subtasks.innerHTML = '';
-    for (let i = 0; i < todo[j].subtasks.length; i++) {
-        const subtask = todo[j].subtasks[i].task;
+    for (let i = 0; i < editedSubtasks.length; i++) {
+        const subtask = editedSubtasks[i].task;
         subtasks.innerHTML += /*html*/`
-        <li id="single-subtask-edit${i}" class="subbtask subbtask-hover" onmouseenter="subtaskEditButtonsOnEdit(${i})" onmouseleave="subtaskEditButtonsOutEdit(${i})" onclick="focusSubtaskEdit(${i}, ${j})">
-            <span id="single-subtask-txt-edit${i}" contenteditable="true" class="subbtask-span" value="${subtask}">${subtask}</span>
+        <li id="single-subtask-edit${i}" class="subbtask subbtask-hover" onmouseenter="subtaskEditButtonsOnEdit(${i}, ${j})" onmouseleave="subtaskEditButtonsOutEdit(${i})" onclick="focusSubtaskEdit(${i}, ${j})">
+            <span id="single-subtask-txt-edit${i}" contenteditable="true" class="subbtask-span" value="${escapeBoardText(subtask)}">${escapeBoardText(subtask)}</span>
             <div id="subtask-edit-buttons-edit${i}" class="subtask-icons-single-div" onclick="doNotClose(event)"></div>
         </li>
     `;
@@ -81,10 +83,10 @@ function addSubtaskEdit(i) {
         'done': false,
     };
     if (subtaskInput.value.length >= 3) {
-        todo[i].subtasks.push(subtaskInputArray);
+        editedSubtasks.push(subtaskInputArray);
         renderSubtaskEdit(i);
         subtaskInput.value = "";
-        closeSubtask();
+        closeSubtaskEdit(i);
     } else {
         subtaskInput.reportValidity();
     }
@@ -207,17 +209,17 @@ function startOnClickOutsideEdit(i, j) {
  * @param {number} j - The index of the todo item.
  */
 function editSubtaskEdit(i, j) {
-    const subtask = todo[j].subtasks[i];
-    subtask.splice(i, 1, document.getElementById(`single-subtask-txt-edit${i}`).innerHTML);
+    const subtask = editedSubtasks[i];
+    subtask.task = document.getElementById(`single-subtask-txt-edit${i}`).textContent.trim();
     document.getElementById(`subtask-edit-buttons-edit${i}`).innerHTML = /*html*/`
-        <svg class="subtask-icons-single" onclick="focusSubtaskEdit(${i})">
+        <svg class="subtask-icons-single" onclick="focusSubtaskEdit(${i}, ${j})">
             <use href="assets/img/icons.svg#edit-pen"></use>
         </svg>
         <svg class="subtask-icons-single" onclick="deleteSubtaskEdit(${i}, ${j})">
             <use href="assets/img/icons.svg#trashcan-delete-icon"></use>
         </svg>
 `;
-    document.getElementById(`single-subtask-edit${i}`).setAttribute('onmouseenter', `subtaskEditButtonsOnEdit(${i})`);
+    document.getElementById(`single-subtask-edit${i}`).setAttribute('onmouseenter', `subtaskEditButtonsOnEdit(${i}, ${j})`);
     document.getElementById(`single-subtask-edit${i}`).setAttribute('onmouseleave', `subtaskEditButtonsOutEdit(${i})`);
     document.getElementById(`single-subtask-edit${i}`).classList.remove('subbtask-on-focus');
 }
@@ -228,8 +230,7 @@ function editSubtaskEdit(i, j) {
  * @param {number} j - The index of the todo item.
  */
 function deleteSubtaskEdit(i, j) {
-    todo[j].subtasks.splice(i, 1);
-    upload();
+    editedSubtasks.splice(i, 1);
     renderSubtaskEdit(j);
 }
 
@@ -275,7 +276,7 @@ async function loadContactListEdit(i) {
  * Renders the contact list for tasks.
  */
 function renderContactListForTaskEdit(j) {
-    selectedUsers = todo[j].contacts;
+
     document.getElementById('add-task-contact-edit').innerHTML = '';
     for (let i = 0; i < contactList.length; i++) {
         let contact = contactList[i].name;
@@ -298,8 +299,8 @@ function renderContactListForTaskEdit(j) {
         document.getElementById('add-task-contact-edit').innerHTML += /*html*/`
             <div id="task-contakt-edit${i}" class="add-task-single ${backgroundClass}" onclick="selectContactEdit(${i})">
                 <div class="name-div">
-                    <span class="initials letter-${secondName.toLowerCase()}">${initials}</span>
-                    <span>${contact}</span>
+                    <span class="initials letter-${escapeBoardText(secondName.toLowerCase())}">${escapeBoardText(initials)}</span>
+                    <span>${escapeBoardText(contact)}</span>
                 </div>
                 <div>
                     ${checkboxSVG}
@@ -341,8 +342,8 @@ function renderContactListForTaskEditHTML(contact, i, secondName, initials) {
     return /*html*/`
     <div id="task-contakt-edit${i}" class="add-task-single" onclick="selectContactEdit(${i})">
         <div class="name-div">
-            <span class="initials letter-${secondName.toLowerCase()}">${initials}</span>
-            <span>${contact}</span>
+            <span class="initials letter-${escapeBoardText(secondName.toLowerCase())}">${escapeBoardText(initials)}</span>
+            <span>${escapeBoardText(contact)}</span>
         </div>
         <div>
             <svg id="add-task-assignet-checkbox-edit${i}" class="add-task-assignet-checkbox">
@@ -392,7 +393,7 @@ function updateSelectedUsersEdit(i) {
 
         contactsDiv.innerHTML += /*html*/`
             <div class="name-div selected-initials">
-                <span class="initials letter-${secondName}">${initials}</span>
+                <span class="initials letter-${escapeBoardText(secondName)}">${escapeBoardText(initials)}</span>
             </div>
         `;
     });
@@ -407,7 +408,8 @@ function editTodo(event, i) {
     event.stopPropagation();
     loadContactListEdit(i);
     document.getElementById('add-task-form-edit').setAttribute('onsubmit', `createTaskEdit(${i}); return false`);
-    selectedUsers.push(todo[i].contacts);
+    selectedUsers = [...todo[i].contacts];
+    editedSubtasks = todo[i].subtasks.map(subtask => ({ ...subtask }));
     document.getElementById('add-task-container-edit').classList.remove('d-none');
     document.getElementById('add-task-title-edit').value = `${todo[i].title}`;
     document.getElementById('add-task-description-edit').value = `${todo[i].description}`;
@@ -432,15 +434,22 @@ function closeEditTodo() {
  */
 async function createTaskEdit(i) {
     typeLabelEdit();
-    todo[i].title = document.getElementById('add-task-title-edit').value;
-    todo[i].description = document.getElementById('add-task-description-edit').value;
-    todo[i].contacts = selectedUsers;
-    todo[i].dueDate = document.getElementById('add-task-date-edit').value;
-    todo[i].priority = currentPrio;
-    todo[i].label = currentLabel;
-    upload();
-    closeEditTodo();
-    closeAddTaskOverlay();
-    closeDialog();
-    boardInit();
+    const task = todo[i];
+    const fields = {
+        title: document.getElementById("add-task-title-edit").value,
+        description: document.getElementById("add-task-description-edit").value,
+        dueDate: document.getElementById("add-task-date-edit").value,
+        contacts: selectedUsers,
+        subtasks: editedSubtasks,
+        priority: currentPrio,
+        label: currentLabel,
+    };
+    try {
+        await setItem("tasks/" + task.id, fields, "PATCH");
+        closeEditTodo();
+        closeDialog();
+        await boardInit();
+    } catch {
+        window.alert("Could not save the task. Please check the fields and try again.");
+    }
 }

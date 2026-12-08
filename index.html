@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="./assets/style/fonts.css" />
     <title>Join</title>
     <link rel="stylesheet" type="text/css" href="./assets/style/logIn.css" />
-    <script src="./assets/js/storage.js"></script>
+    <script src="./assets/js/demoAccount.js"></script>
     <script src="./assets/js/logIn.js"></script>
     <link rel="icon" type="image/x-icon" href="./assets/img/favicon.png">
 
@@ -40,17 +40,21 @@
                 <img src="./assets/img/blueUnderline.png">
             </div>
 
-            <form class="login" onsubmit="logIn(event); return false;">
-                <div class="emailPasswordField">
+            <form class="login" autocomplete="off" onsubmit="logIn(event); return false;">
+                <div class="demoLoginHelp">
+              <p>Log in with your account or try the demo.</p>
+              <button type="button" class="demoLoginFill" onclick="fillDemoLogin()">Fill in sample details</button>
+            </div>
+            <div class="emailPasswordField">
                     <div class="mailPasswordInputField" id="moveEmail">
-                        <input required type="email" placeholder="Email" id="email" oninput="checkEmailValidity()">
+                        <input required type="email" placeholder="Email" id="email" name="email" autocomplete="username" oninput="checkEmailValidity()">
                         <img src="./assets/img/mail.png" alt="" />
                     </div>
                     <div class="emailInvalid hidden">Incorrect Email adress or password!</div>
 
                     <div class="mailPasswordInputField">
                         <input required type="password" placeholder="Password" class="passwordInput" id="passwordInput"
-                            autocomplete="on" onfocus="changePasswordInputIcon()" oninput="checkPwValidity();">
+                            name="password" autocomplete="current-password" oninput="updatePasswordIcon()">
                         <span class="passwordIconDiv" onclick="togglePasswordInputType()">
                             <img id="lock" class="passwordIcon" src="./assets/img/password_input.svg" alt="" />
                             <!-- <img id="eyeOffImg" class="hidden" src="./assets/img/visibility_off.png" alt="" /> -->
@@ -60,17 +64,16 @@
                         </div>
                     </div>
 
-                    <div class="rememberMe" id="rememberMe">
-                        <img id="unchecked" onclick="toggleLoginCheckbox()" src="./assets/img/checkbutton.png"
-                            alt="Checkbox" />
-                        Remember me
-                    </div>
+                    <label class="rememberMe">
+              <input type="checkbox" id="rememberMe">
+              Remember me
+            </label>
                 </div>
                 <div class="btnLogGuest">
 
                     <button class="btnLogIn">Log in</button>
                     <!-- <button class="btnGuestLog">Guest Log in</button> -->
-                    <button class="btnGuestLog" onclick="btnGuestLog()">Guest Log in</button>
+                    <button type="button" class="btnGuestLog" onclick="btnGuestLog()">Guest Log in</button>
                 </div>
             </form>
         </div>
@@ -100,7 +103,6 @@
     <script src="assets/js/menu.js"></script>
     <link rel="stylesheet" href="./assets/style/fonts.css">
     <link rel="icon" type="image/x-icon" href="./assets/img/favicon.png">
-    <script src="./assets/js/storage.js"></script>
     <title>Kanban Project Management Tool</title>
 </head>
 

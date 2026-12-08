@@ -1,8 +1,14 @@
 async function initSummary() {
   await init();
-  await getTodosForBoard();
   updateGreeting();
-  await renderNumbersOfTasks();
+  try {
+    await getTodosForBoard();
+    await renderNumbersOfTasks();
+  } catch {
+    const status = document.getElementById("summary-status");
+    status.textContent = "Could not load demo tasks. Reload to try again.";
+    status.hidden = false;
+  }
 }
 
 let todo = [];
@@ -13,38 +19,6 @@ let todo = [];
  */
 async function getTodosForBoard() {
     todo = JSON.parse(await getItem('tasks'));
-}
-
-/**
- * Retrieves the current user's information from the local storage and updates the summary user name and header initials accordingly.
- * @returns {Promise} - A Promise that resolves with the retrieved user's information.
- */
-async function getCurrentUser() {
-  let userName = JSON.parse(localStorage.getItem("currentUserName"));
-  let summaryUserName = document.getElementById('summary-userName');
-  
-  if (userName) {
-    summaryUserName.textContent = userName;
-  } else {
-    userName = 'Guest';
-    summaryUserName.textContent = `${userName}`;
-  }
-  let { profileinitials } = getInitials(userName);
-  document.getElementById('header_initials').innerHTML = `${profileinitials.toUpperCase()}`;
-}
-
-/**
- * Retrieves the initials of a contact's name.
- * @param {string} contact - The contact's name.
- * @returns {Object} - An object containing the profile initials.
- */
-function getInitials(contact) {
-  const contactString = String(contact); // Konvertierung des Inputs zu einem String
-  const words = contactString.split(" ");
-  const firstName = words[0][0];
-  const secondName = words[1] ? words[1][0] : '';
-  const profileinitials = firstName + secondName;
-  return { profileinitials }; // Rückgabe von profileinitials und secondName als Objekt
 }
 
 /**
@@ -107,17 +81,16 @@ async function renderNumbersOfTasks() {
  * Renders the nearest due date among the tasks.
  */
 function renderNearestDueDate() {
-  let nearestDueDateContainer = document.getElementById('deadline-date');
-  let currentDate = new Date();
-  let nearestDueDate = new Date('9999-12-31');
-  for (let i = 0; i < todo.length; i++) {
-    if (todo[i].dueDate) {
-
-      let todoDueDate = new Date(todo[i].dueDate);
-      if (todoDueDate > currentDate && todoDueDate < nearestDueDate) {
-        nearestDueDate = todoDueDate;
-      }
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  let nearestDueDate;
+  for (const task of todo) {
+    const dueDate = new Date(task.dueDate + "T00:00:00");
+    if (dueDate >= today && (!nearestDueDate || dueDate < nearestDueDate)) {
+      nearestDueDate = dueDate;
     }
   }
-  nearestDueDateContainer.innerText = nearestDueDate.toLocaleDateString(); 
+  document.getElementById("deadline-date").textContent = nearestDueDate
+    ? nearestDueDate.toLocaleDateString()
+    : "No upcoming deadline";
 }

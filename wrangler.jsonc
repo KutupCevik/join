@@ -2,6 +2,26 @@
   "name": "join",
   "compatibility_date": "2026-12-08",
   "assets": {
-    "directory": "."
+    "directory": ".",
+    "run_worker_first": [
+      "/api/*"
+    ]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "join-demo",
+      "database_id": "b1d97c37-d8d6-46aa-ad94-43cb5294e5b6"
+    }
+  ],
+  "main": "worker/index.mjs",
+  "previews": {
+    "d1_databases": [
+      {
+        "binding": "DB",
+        "database_name": "join-preview",
+        "database_id": "16b13d1f-fbd9-436f-aa0c-cbdb770f531b"
+      }
+    ]
   }
 }

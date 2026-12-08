@@ -8,19 +8,20 @@
   <link rel="stylesheet" href="./assets/style/summary.css">
   <link rel="stylesheet" href="./assets/style/fonts.css">
 
-  <script src="./assets/js/storage.js"></script>
   <script src="script.js"></script>
+  <script src="./assets/js/storage.js"></script>
   <script src="./assets/js/summary.js"></script>
   <title>Kanban Project Management Tool</title>
   <link rel="icon" type="image/x-icon" href="./assets/img/favicon.png">
 </head>
 
-<body onload="initSummary(), init()">
+<body onload="initSummary()">
   <div class="flex header_container">
     <div w3-include-html="templates/menu.html"></div>
     <div>
       <div w3-include-html="templates/header.html"></div>
       <main class="main-container">
+        <p id="summary-status" role="status" hidden></p>
         <div class="summary">
           <div class="summary-header">
             <span class="summary-headline">Join 360</span>
@@ -39,7 +40,7 @@
                   <div class="task-todo">
                     <div class="todo-img"></div>
                     <div class="summary-todo-right">
-                      <div class="task-counter-todo" id="task-counter-todo">1</div>
+                      <div class="task-counter-todo" id="task-counter-todo">?</div>
                       <span class="todo-description">To-do</span>
                     </div>
                   </div>
@@ -49,7 +50,7 @@
                   <div href="board.html" class="task-done">
                     <div class="done-img"></div>
                     <div class="summary-todo-right">
-                      <div class="task-counter-todo" id="task-counter-done">1</div>
+                      <div class="task-counter-todo" id="task-counter-done">?</div>
                       <span class="todo-description">Done</span>
                     </div>
                   </div>
@@ -61,13 +62,13 @@
                   <div class="urgent">
                     <img class="urgent-img" src="./assets/img/summary-urgent.png">
                     <div class="task-urgent">
-                      <div id="urgent-counter">1</div>
+                      <div id="urgent-counter">?</div>
                       <span class="urgent-description">Urgent</span>
                     </div>
                   </div>
                   <div class="urgent-line"> </div>
                   <div class="deadline">
-                    <div class="deadline-day" id="deadline-date">October 16, 2022</div>
+                    <div class="deadline-day" id="deadline-date">?</div>
                     <span class="deadline-description">Upcoming Deadline</span>
                   </div>
                 </div>
@@ -76,19 +77,19 @@
               <div class="summary-task">
                 <a href="./board.html">
                   <div class="task-type" href="board.html">
-                    <div class=task-counter id="task-counter-all">1</div>
+                    <div class=task-counter id="task-counter-all">?</div>
                     <span class="task-description">Tasks in Board</span>
                   </div>
                 </a>
                 <a href="./board.html">
                   <div href="board.html" class="task-type">
-                    <div class=task-counter id="task-counter-Inprogress">2</div>
+                    <div class=task-counter id="task-counter-Inprogress">?</div>
                     <span class="task-description">Tasks In Progress</span>
                   </div>
                 </a>
                 <a href="./board.html">
                   <div href="board.html" class="task-type">
-                    <div class=task-counter id="task-counter-awaiting">2</div>
+                    <div class=task-counter id="task-counter-awaiting">?</div>
                     <span class="task-description">Awaiting Feedback</span>
                   </div>
                 </a>

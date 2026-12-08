@@ -1,261 +1,143 @@
-let users = [];
-let currentUser = [];
-let currentUserName = [];
-let currentUserEmail = [];
-let  contactlist = []; 
+const demoEmailPreference = 'joinRememberDemoEmail';
 
-/**
- * Initializes the application by loading user data and checking the login status.
- * @returns {Promise<void>}
- */
-async function init() {                             
-    let userData = await getItem("users");      
-    users = JSON.parse(userData) || [];
-    checkLoginStatus()
+async function init() {
+    const remember = document.getElementById('rememberMe');
+    try {
+        for (const key of ['currentUser', 'currentUserName', 'currentUserEmail', 'email', 'password']) {
+            localStorage.removeItem(key);
+        }
+        const registeredEmail = sessionStorage.getItem('joinSignUpEmail');
+        if (registeredEmail) {
+            document.getElementById('email').value = registeredEmail;
+            sessionStorage.removeItem('joinSignUpEmail');
+        }
+        remember.checked = localStorage.getItem(demoEmailPreference) === 'true';
+        if (remember.checked && !registeredEmail) document.getElementById('email').value = demoAccount.email;
+    } catch {
+        // The demo can be opened even when browser storage is disabled.
+    }
+    if (new URLSearchParams(location.search).has('logout')) {
+        try { await logOut(); } catch { showLoginError('Could not log out. Reload to try again.'); }
+    }
+    remember.addEventListener('change', () => {
+        if (!remember.checked) saveDemoEmailPreference(false);
+    });
 }
 
-/**
- * Loads user data from storage.
- * @returns {Promise<void>}
- */
-async function loadUsers() {
-    try {                                               
-       users = JSON.parse(await getItem('users'));
-    } catch (e) {
-       console.error('Loading error:', e);   
+function clearDemoProfile() {
+    sessionStorage.removeItem('joinDemoName');
+    sessionStorage.removeItem('joinDemoEmail');
+}
+
+function saveDemoEmailPreference(remember) {
+    try {
+        if (remember) localStorage.setItem(demoEmailPreference, 'true');
+        else localStorage.removeItem(demoEmailPreference);
+    } catch {
+        // The preference is optional.
     }
 }
 
-/**
- * Logs out the guest user and redirects to the summary page.
- */
-function btnGuestLog(){
-    localStorage.clear();
-    window.location.href = "../summary.html";
-  }
-
-/**
- * Checks the login status based on the URL parameters and performs actions accordingly.
- */
-function checkLoginStatus() {
-    const urlParams = new URLSearchParams(window.location.search);      
-    const msg = urlParams.get('msg');
-    if (msg === "Du hast dich erfolgreich ausgeloggt!") {     
-      } 
-      else {                                                                                   
-        autoFillLoginForm();                                      
+async function btnGuestLog() {
+    try {
+        await logOut();
+        window.location.href = './summary.html';
+    } catch {
+        showLoginError('Could not switch to guest mode. Please try again.');
     }
 }
 
-
-/**
- * Autofills the login form with the saved user data from localStorage if available.
- */
-function autoFillLoginForm() {
-  let currentUserData = localStorage.getItem("currentUser"); 
-  let emailInputField = document.getElementById('email'); 
-  let passwordInputField = document.getElementById('password'); 
-
-  if (currentUserData) {
-      let currentUser = JSON.parse(currentUserData); 
-      emailInputField.value = currentUser.email; 
-      passwordInputField.value = currentUser.password; 
-      logIn(); 
-}
+async function logOut() {
+    try { clearDemoProfile(); } catch { /* No local demo profile to clear. */ }
+    await accountRequest('logout');
 }
 
-/**
- * Handles the login process.
- * @param {Event} event - The event object.
- */
-function logIn(event) {    
-      event.preventDefault();
-      console.log('event');
-    let emailInput = document.getElementById("email");      
-    let passwordInput = document.getElementById("passwordInput");
-     let user = users.find(function(u) {                 
-        return u.email === emailInput.value && u.password === passwordInput.value;
-      });
-    if (user) { 
-      storeUserData(user);                                        
-       window.location.href = "../summary.html"; 
-      } else {                                              
-        showUserPasswordMismatch(); 
-      }
-  }
-
-
-/**
- * Stores user data in local storage.
- * @param {Object} user - The user object containing email, password, and name.
- */
-function storeUserData(user) {          
-  let userEmail = user.email; // E-Mail-Adresse des Benutzers extrahieren
-  let userPassword = user.password; // Passwort des Benutzers extrahieren
-  let username = user.name; // Benutzername extrahieren
-
-  currentUserName.push(username); // Benutzername zum Array currentUserName hinzufügen
-  currentUserEmail.push(userEmail);
-  saveDataToLocalStorage("currentUserName", currentUserName); // Benutzernamen im lokalen Speicher speichern
-  saveDataToLocalStorage("currentUserEmail", userEmail);
-
-  if (document.getElementById('rememberMe').checked == true) {
-      currentUser.push({ email: userEmail, password: userPassword }); // E-Mail und Passwort zum Array currentUser hinzufügen, falls "Remember Me" aktiviert ist
-      saveDataToLocalStorage("currentUser", currentUser); // E-Mail und Passwort im lokalen Speicher speichern, falls "Remember Me" aktiviert ist
-  }
+async function accountRequest(action, data) {
+    const response = await fetch('/api/account/' + action, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: data === undefined ? undefined : JSON.stringify(data),
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || 'Please try again.');
+    return result;
 }
 
-/**
- * Saves data to local storage under the specified key.
- * @param {string} key - The key under which the data will be stored in local storage.
- * @param {any} data - The data to be stored in local storage.
- */
-function saveDataToLocalStorage(key, data) {
-  localStorage.setItem(key, JSON.stringify(data)); // Daten im lokalen Speicher unter dem angegebenen Schlüssel speichern
+function fillDemoLogin() {
+    document.getElementById('email').value = demoAccount.email;
+    document.getElementById('passwordInput').value = demoAccount.password;
+    checkEmailValidity();
+    updatePasswordIcon();
 }
 
-/**
- * Changes the password input icon based on user interaction.
- */
-function changePasswordInputIcon() {
-  let icon = document.querySelector(".passwordIcon");
-  let passwordInput = document.getElementById("passwordInput");
-
-  passwordInput.addEventListener("blur", function () {
-    if (passwordInput.value.trim() === "") {
-      icon.src = "./assets/img/password_input.svg";
+async function logIn(event) {
+    event.preventDefault();
+    const button = event.submitter || document.querySelector('.btnLogIn');
+    if (button.disabled) return;
+    const email = document.getElementById('email').value.trim().toLowerCase();
+    const password = document.getElementById('passwordInput');
+    const remember = document.getElementById('rememberMe').checked;
+    button.disabled = true;
+    try {
+        if (email === demoAccount.email && password.value === demoAccount.password) {
+            await logOut();
+            storeUserData(demoAccount);
+            saveDemoEmailPreference(remember);
+        } else {
+            await accountRequest('login', { email, password: password.value, remember });
+            try { clearDemoProfile(); } catch { /* The account uses the server session. */ }
+            saveDemoEmailPreference(false);
+        }
+        password.value = '';
+        window.location.href = './summary.html';
+    } catch (error) {
+        showLoginError(error.message);
+        button.disabled = false;
     }
-  });
-  passwordInput.addEventListener("input", function () {
-    if (passwordInput.value.trim() === "") {
-      passwordInput.type = "password";
-      icon.src = "./assets/img/password_input.svg";
-    } else {
-      if (
-        passwordInput.type === "text" &&
-        !icon.src.includes("visibility.svg")
-      ) {
-        icon.src = "./assets/img/visibility.png";
-      } else if (
-        passwordInput.type === "password" &&
-        !icon.src.includes("visibility_off.png")
-      ) {
-        icon.src = "./assets/img/visibility_off.png";
-      }
-    }
-  });
 }
 
-/**
- * Toggles the visibility of the password input field.
- */
-function togglePasswordInputType() {
-  let icon = document.querySelector(".passwordIcon");
-  let passwordInput = document.getElementById("passwordInput");
-
-  if (passwordInput.type === "password") {
-    icon.src = "./assets/img/visibility.png";
-    passwordInput.type = "text";
-  } else {
-    icon.src = "./assets/img/visibility_off.png";
-    passwordInput.type = "password";
-  }
+function storeUserData(user) {
+    try {
+        sessionStorage.setItem('joinDemoName', user.name);
+        sessionStorage.setItem('joinDemoEmail', user.email);
+    } catch { /* The sample profile is optional. */ }
 }
 
-/**
- * Displays a message indicating incorrect email address or password and adds alert styling to input fields.
- */
-function showUserPasswordMismatch() {
-  let passwordInput = document.getElementById("passwordInput");
-  let passwordInvalidDiv = document.querySelector(".passwordInvalidDiv");
-  passwordInvalidDiv.textContent = "Incorrect Email adress or password.";
-  passwordInvalidDiv.classList.remove("hidden");
-  passwordInput.classList.add("alert");
-
-  let emailInput = document.getElementById("email");
-  let emailInvalidDiv = document.querySelector(".emailInvalid");
-  emailInvalidDiv.textContent = "Incorrect Email adress or password.";
-  emailInvalidDiv.classList.remove("hiden");
-  emailInput.classList.add("alert");
+function showLoginError(message) {
+    const error = document.querySelector('.passwordInvalidDiv');
+    error.textContent = message;
+    error.classList.remove('hidden');
+    document.getElementById('passwordInput').classList.add('alert');
 }
 
-/**
- * Checks the validity of the email input field and displays an error message if the email is invalid.
- */
 function checkEmailValidity() {
-    const emailInput = document.getElementById("email");
-    const emailError = document.querySelector(".emailInvalid");
-    const email = emailInput.value.trim();
-    const isValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-  
-    emailError.textContent = isValid ? "" : "Please enter a valid email address!";
-    emailError.classList.toggle("hidden", isValid);
-    emailInput.classList.toggle("alert", !isValid);
-  }
-
-  /**
- * Checks the validity of the password input field and displays an error message if the password length is less than 8 characters.
- */
-function checkPasswordValidity() {
-    let passwordInput = document.getElementById("passwordInput");
-    let passwordInvalidDiv = document.querySelector(".passwordInvalidDiv");
-  
-    if (passwordInput.value.length < 8 && passwordInput.value.length !== 0) {
-      showPasswordLengthInvalid();
-    } else {
-      passwordInvalidDiv.classList.add("hidden");
-      passwordInput.classList.remove("alert");
-    }
-  }
-
-
-  document.addEventListener("DOMContentLoaded", function () {
-    setTimeout(startFadeOut, 1000);
-  
-    function startFadeOut() {
-      let modalElement = document.getElementById("landing_page");
-      modalElement.classList.add("fade-out");
-      setTimeout(function () {
-        modalElement.style.display = "none";
-      }, 500);
-    }
-  });
-
-
- /**
- * Toggles the appearance of the login checkbox image between "accept.png" and "checkbutton.png", and performs corresponding actions based on its state.
- */ 
-  function toggleLoginCheckbox() {
-    let uncheckedCheckbox = document.getElementById("unchecked");
-    let checkedCheckbox = document.getElementById("checked");
-  
-    if (uncheckedCheckbox) {
-      uncheckedCheckbox.src = "./assets/img/accept.png";
-      uncheckedCheckbox.id = "checked";
-      rememberInputData();
-    } else if (checkedCheckbox) {
-      checkedCheckbox.src = "./assets/img/checkbutton.png";
-      checkedCheckbox.id = "unchecked";
-      clearStoredInput();
-      clearInputFields();
-    }
+    const email = document.getElementById('email');
+    const error = document.querySelector('.emailInvalid');
+    const invalid = email.value !== '' && !email.validity.valid;
+    email.classList.toggle('alert', invalid);
+    error.textContent = invalid ? 'Please enter a valid email address.' : '';
+    error.classList.toggle('hidden', !invalid);
 }
-  
-/**
- * Stores the user's email and password input values in the browser's local storage.
- */
-  function rememberInputData() {
-    let userEmail = document.getElementById("email").value;
-    let userPassword = document.getElementById("passwordInput").value;
 
-    localStorage.setItem("email", userEmail);
-    localStorage.setItem("password", userPassword);
-  }
-  
-  /**
- * Clears the input fields for email and password.
- */
-  function clearInputFields() {
-    document.getElementById("email").value = "";
-    document.getElementById("passwordInput").value = "";
-  }
+function updatePasswordIcon() {
+    const password = document.getElementById('passwordInput');
+    const icon = document.querySelector('.passwordIcon');
+    document.querySelector('.passwordInvalidDiv').classList.add('hidden');
+    password.classList.remove('alert');
+    icon.src = !password.value ? './assets/img/password_input.svg'
+        : password.type === 'password' ? './assets/img/visibility_off.png' : './assets/img/visibility.png';
+}
+
+function togglePasswordInputType() {
+    const password = document.getElementById('passwordInput');
+    password.type = password.type === 'password' ? 'text' : 'password';
+    updatePasswordIcon();
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    const landing = document.getElementById('landing_page');
+    window.setTimeout(() => {
+        landing.classList.add('fade-out');
+        window.setTimeout(() => { landing.style.display = 'none'; }, 500);
+    }, 1000);
+});

@@ -34,7 +34,7 @@
                         <h1>Board</h1>
                         <div class="input_button_container">
                             <input id="filter_input" type="text" placeholder="Filter tasks"
-                                oninput="filterTodosByTitle()">
+                                oninput="filterTodosByTitle(this.value)">
                             <div class="ml-36">|</div>
                         </div>
                         <button class="button_img ml36"><span class="add_task_button_text"
@@ -49,12 +49,14 @@
                                     src="./assets/img/boardbuttonplus.png" alt=""></b></button>
                     </div>
                     <div class="input_button_container">
-                        <input id="filter_input" type="text" placeholder="Filter tasks" oninput="filterTodosByTitle()">
+                        <input id="filter_input" type="text" placeholder="Filter tasks" oninput="filterTodosByTitle(this.value)">
                         <div class="ml-36">|</div>
                     </div>
                 </div>
+                <p id="board-status" role="status" hidden></p>
                 <div class="board_midlane_main_container">
-                    <div class="flexi">
+                    <div class="flexi board-drop-lane" ondragover="allowDrop(event)" ondragleave="leaveBoardColumn(event)"
+                         ondrop="moveTo(event, 'todos')">
                         <div>
                             <div class="midlane_flex_button">To do <button
                                     onclick="openAddTaskOverlay('todos')">+</button></div>
@@ -64,13 +66,13 @@
                                 <span>no tasks</span>
                             </div>
                             <div class="progress_await_container">
-                                <div class="drag-area" id="task_content_open" ondrop="moveTo('todos')"
-                                    ondragover="allowDrop(event)">
+                                <div class="drag-area" id="task_content_open">
                                 </div>
                             </div>
                         </div>
                     </div>
-                    <div class="flexi">
+                    <div class="flexi board-drop-lane" ondragover="allowDrop(event)" ondragleave="leaveBoardColumn(event)"
+                         ondrop="moveTo(event, 'inprogress')">
                         <div>
                             <div class="midlane_flex_button">In progress <button
                                     onclick="openAddTaskOverlay('inprogress')">+</button></div>
@@ -81,13 +83,13 @@
                             </div>
                             <div class="progress_await_done">
                                 <div class="progress_await_container">
-                                    <div class="drag-area" id="close_one" ondrop="moveTo('inprogress')"
-                                        ondragover="allowDrop(event)"></div>
+                                    <div class="drag-area" id="close_one"></div>
                                 </div>
                             </div>
                         </div>
                     </div>
-                    <div class="flexi">
+                    <div class="flexi board-drop-lane" ondragover="allowDrop(event)" ondragleave="leaveBoardColumn(event)"
+                         ondrop="moveTo(event, 'await')">
                         <div>
                             <div class="midlane_flex_button">Await feedback <button
                                     onclick="openAddTaskOverlay('await')">+</button></div>
@@ -98,13 +100,13 @@
                             </div>
                             <div class="progress_await_done">
                                 <div class="progress_await_container">
-                                    <div class="drag-area" id="await_content" ondrop="moveTo('await')"
-                                        ondragover="allowDrop(event)"></div>
+                                    <div class="drag-area" id="await_content"></div>
                                 </div>
                             </div>
                         </div>
                     </div>
-                    <div class="flexi">
+                    <div class="flexi board-drop-lane" ondragover="allowDrop(event)" ondragleave="leaveBoardColumn(event)"
+                         ondrop="moveTo(event, 'done')">
                         <div>
                             <div class="midlane_flex_button">Done <button
                                     onclick="openAddTaskOverlay('done')">+</button></div>
@@ -115,8 +117,7 @@
                             </div>
                             <div class="progress_await_done">
                                 <div class="progress_await_container">
-                                    <div class="drag-area" id="done_content" ondrop="moveTo('done')"
-                                        ondragover="allowDrop(event)">
+                                    <div class="drag-area" id="done_content">
                                     </div>
                                 </div>
                             </div>
@@ -136,7 +137,7 @@
             <div id="main-div" class="main-div overflow" onclick="closeFunction()">
                 <h1 class="add-task-title">Add Task</h1>
                 <form id="add-task-form" action="" class="ad-task-form column-space-between"
-                    onsubmit="startCreateTask('todos'); return false">
+                    onsubmit="startCreateTaskFromBoard('todos'); return false">
                     <div class="gap48">
                         <div class="add-task-input-div">
                             <div class="column add-task-input-div">
@@ -438,7 +439,7 @@
     </div>
     </div>
     <script src="./assets/js/add_task.js"></script>
-    <script src="./assets/js/add_task_second_script.js"></script>
+    <script src="./assets/js/Add_task_second_script.js"></script>
 </body>
 
 </html>
