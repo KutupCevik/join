@@ -1,3 +1,4 @@
+let users = [];
 let currentUser = [];
 let currentUserName = [];
 let currentUserEmail = [];
